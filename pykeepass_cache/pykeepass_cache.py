@@ -16,11 +16,17 @@ import sys
 import os
 import stat
 import errno
+import tempfile
 import traceback
 
 import logging
 
 log = logging.getLogger('pykeepass_cache')
+
+default_socket_path = os.path.join(
+    os.getenv('XDG_RUNTIME_DIR', tempfile.gettempdir()),
+    'pykeepass.sock'
+)
 
 class MyService(rpyc.Service):
 
@@ -149,8 +155,8 @@ def _fork_and_run(func, *, timeout, socket_path, no_start=False):
                     )
                     server.start()
             except Exception:
-                import traceback
-                open('/tmp/pykeepass_server_exception', 'w').write(traceback.format_exc())
+                with tempfile.NamedTemporaryFile('w', prefix='pykeepass_server_exception', delete=False) as tmpfile:
+                    tmpfile.write(traceback.format_exc())
 
         # child process
         else:
@@ -168,7 +174,7 @@ def _fork_and_run(func, *, timeout, socket_path, no_start=False):
             return func(conn)
 
 
-def cached_databases(timeout=600, socket_path='/tmp/pykeepass.sock'):
+def cached_databases(timeout=600, socket_path=default_socket_path):
     """
     Return a dict of cached databases on the server
 
@@ -186,7 +192,7 @@ def cached_databases(timeout=600, socket_path='/tmp/pykeepass.sock'):
 
 
 def PyKeePass(filename, password=None, keyfile=None, transformed_key=None,
-              timeout=600, socket_path='/tmp/pykeepass.sock'):
+              timeout=600, socket_path=default_socket_path):
     """
     Cache and open a PyKeePass database.  Drop-in replacement for pykeepass.PyKeePass.
 
@@ -212,7 +218,7 @@ def PyKeePass(filename, password=None, keyfile=None, transformed_key=None,
     return _fork_and_run(func, timeout=timeout, socket_path=socket_path)
 
 
-def close(timeout=600, socket_path='/tmp/pykeepass.sock'):
+def close(timeout=600, socket_path=default_socket_path):
     """
     Shut down background server
 
