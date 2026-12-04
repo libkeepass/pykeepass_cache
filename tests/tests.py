@@ -3,23 +3,29 @@
 import unittest
 from pykeepass_cache import PyKeePass as PyKeePass_orig
 from pykeepass_cache import cached_databases as cached_databases_orig
+import tempfile
 import timeit
 import os
 
 base_dir = os.path.dirname(os.path.realpath(__file__))
+
+test_socket_path = os.path.join(
+    os.getenv('XDG_RUNTIME_DIR', tempfile.gettempdir()),
+    'pykeepass_test.sock'
+)
 
 def PyKeePass(filename, password=None, keyfile=None):
     return PyKeePass_orig(
         os.path.join(base_dir, filename),
         password=password,
         keyfile=os.path.join(base_dir, keyfile) if keyfile else None,
-        socket_path='/tmp/pykeepass_test.sock',
+        socket_path=test_socket_path,
         timeout=5
     )
 
 def cached_databases():
     return cached_databases_orig(
-        socket_path='/tmp/pykeepass_test.sock',
+        socket_path=test_socket_path,
         timeout=5
     )
 
@@ -31,10 +37,10 @@ PyKeePass(
     os.path.join(base_dir, 'test4.kdbx'),
     password='password',
     keyfile=os.path.join(base_dir, 'test4.key'),
-    socket_path='/tmp/pykeepass_test.sock',
+    socket_path='{}',
     timeout=5
 )
-""".format(__file__)
+""".format(__file__, test_socket_path)
 
 
 class Tests(unittest.TestCase):
